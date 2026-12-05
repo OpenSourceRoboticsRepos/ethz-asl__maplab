@@ -1,0 +1,57 @@
+# syntax=docker/dockerfile:1
+# maplab 2.0 (ethz-asl/maplab, master) -- headless replication image.
+#
+# Ubuntu 20.04 + ROS Noetic (the docs' "experimental" target). The upstream deploy/Dockerfile
+# (Ubuntu 18.04 + Melodic) was tried first and fails at this commit: feature_tracking uses
+# cv::ORB::ScoreType, which does not exist in Ubuntu 18.04's OpenCV 3.2 (needs OpenCV >= 3.4/4.x).
+# The apt package set of deploy/install_*.sh is reproduced here for focal/noetic. Also:
+#   * build context = repo root (submodules must be checked out first, over https):
+#       git -c url."https://github.com/".insteadOf="git@github.com:" submodule update --init --recursive
+#   * curl/gnupg installed before the ROS key step (upstream install_ros.sh assumes they exist)
+#   * catkin build limited to -j8 and to the packages needed by the demo (rovioli, maplab console + plugins)
+#   * demo script docker/run_demo.sh (ROVIOLI on EuRoC -> VI map -> console batch -> ATE vs Vicon)
+#
+# Build (from the repo root):
+#   docker build --progress=plain -f docker/Dockerfile.demo -t osrr/ethz-asl__maplab:demo .
+# Data (EuRoC V1_02_medium.bag, 1.25 GB, range-extracted from the ETH Research Collection zip):
+#   docker/fetch_euroc.sh /path/data
+# Run:
+#   docker run --rm --name osrr_maplab -e ROS_MASTER_URI=http://localhost:11422 \
+#     -v /path/data:/data -v /path/out:/out osrr/ethz-asl__maplab:demo
+# Prints "[demo] RESULT: PASS|FAIL". Unit tests: docker run ... osrr/ethz-asl__maplab:demo /usr/home/run_tests.sh
+FROM ubuntu:20.04
+
+ENV TZ=Europe/Zurich DEBIAN_FRONTEND=noninteractive
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+
+# Same package set as deploy/install_base.sh + install_ros.sh + install_packages.sh,
+# translated to focal/noetic (python -> python3, clang-format-6.0 -> clang-format).
+RUN apt-get update && apt-get install -y --no-install-recommends curl gnupg2 ca-certificates lsb-release tzdata \
+    && echo "deb http://packages.ros.org/ros/ubuntu focal main" > /etc/apt/sources.list.d/ros-latest.list \
+    && curl -s https://raw.githubusercontent.com/ros/rosdistro/master/ros.asc | apt-key add - \
+    && apt-get update && apt-get install -y \
+       doxygen autotools-dev dh-autoreconf libboost-all-dev python3-setuptools git g++ cppcheck \
+       libgtest-dev python3-git pylint python3-termcolor liblog4cplus-dev cimg-dev \
+       ros-noetic-desktop-full "ros-noetic-tf2-*" "ros-noetic-camera-info-manager*" \
+       python3-catkin-tools python3-osrf-pycommon \
+       clang-format ros-noetic-pcl-conversions libpcl-dev libnlopt-dev libnlopt-cxx-dev ros-noetic-pcl-ros wget \
+       ccache liblapack-dev libblas-dev libreadline-dev libssh2-1-dev python3-autopep8 python3-pip \
+       libatlas3-base libv4l-dev python-is-python3 \
+    && pip3 install requests && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /usr/home/ws
+# docker/ is excluded so that editing the demo scripts does not invalidate the (long) catkin layer.
+COPY --exclude=docker . /usr/home/ws/src/maplab
+RUN catkin init --workspace . && catkin config --merge-devel \
+    && catkin config -DCMAKE_BUILD_TYPE=Release
+
+SHELL ["/bin/bash", "-c"]
+ARG JOBS=8
+RUN source /opt/ros/noetic/setup.bash \
+    && catkin build --no-status --summarize -j${JOBS} -p 3 --jobserver rovioli maplab_console_full
+
+COPY docker/run_demo.sh docker/eval_ate.py docker/run_tests.sh /usr/home/
+RUN chmod +x /usr/home/*.sh
+ENV ROS_MASTER_URI=http://localhost:11422 ROVIO_CONFIG_DIR=/usr/home/ws/src/maplab/applications/rovioli/share
+ENTRYPOINT ["/bin/bash", "-c", "source /opt/ros/noetic/setup.bash && source /usr/home/ws/devel/setup.bash && exec \"$@\"", "--"]
+CMD ["/usr/home/run_demo.sh"]
