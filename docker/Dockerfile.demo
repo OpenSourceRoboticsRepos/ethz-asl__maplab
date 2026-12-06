@@ -1,0 +1,28 @@
+# syntax=docker/dockerfile:1
+# maplab 2.0 (RA-L 2023) replication: multi-robot / multi-session mapping with the maplab server.
+#
+# Layered on the image built for the RA-L 2018 maplab replication (same repo, same commit 0b4868e;
+# see /data/ecervera/OSRR/RAL/2018/repos/ethz-asl__maplab/docker/Dockerfile.demo), which already
+# contains a catkin workspace with rovioli + maplab_console_full (Ubuntu 20.04 + ROS Noetic).
+# This layer adds the maplab 2.0 applications: maplab_node (sensor-agnostic online mapping node,
+# submapping) and maplab_server_node (collaborative multi-robot map server), plus demo scripts.
+#
+# Build (context = this docker/ folder; the sources are already inside the base image):
+#   docker build --progress=plain -f docker/Dockerfile.demo -t osrr/ethz-asl__maplab_ral2023:demo docker
+# Data: EuRoC Machine Hall bags (MH_01_easy ... MH_05_difficult) in /data, see docker/fetch_euroc_mh.sh
+# Run (server demo, 3 robots by default):
+#   docker run --rm --cpus=3 --name osrr_maplab2 -e ROS_MASTER_URI=http://localhost:11587 \
+#     -v /path/data:/data:ro -v /path/out:/out osrr/ethz-asl__maplab_ral2023:demo
+# Prints "[demo] RESULT: PASS|FAIL".
+FROM osrr/ethz-asl__maplab:demo
+
+SHELL ["/bin/bash", "-c"]
+WORKDIR /usr/home/ws
+# at most 3 compile jobs (shared host)
+RUN source /opt/ros/noetic/setup.bash \
+    && catkin build --no-status --summarize -j3 -p 1 --jobserver maplab_node maplab_server_node
+
+COPY run_server_demo.sh run_console_multisession.sh eval_multi_ate.py run_tests.sh /usr/home/
+RUN chmod +x /usr/home/*.sh
+ENV ROS_MASTER_URI=http://localhost:11587
+CMD ["/usr/home/run_server_demo.sh"]
