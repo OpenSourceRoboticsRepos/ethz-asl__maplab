@@ -4,23 +4,23 @@ year: 2018
 repo: ethz-asl__maplab
 url: https://github.com/ethz-asl/maplab
 commit: 0b4868e
-paper: Maplab: An Open Framework for Research in Visual-Inertial Mapping and Localization
+paper: "Maplab: An Open Framework for Research in Visual-Inertial Mapping and Localization"
 languages: C++, Python (tools)
 ros: ROS 1 Noetic (upstream deploy targets Melodic)
-upstream_docker: Dockerfile broken (deploy/Dockerfile, Ubuntu 18.04 + Melodic: OpenCV 3.2 lacks cv::ORB::ScoreType used by feature_tracking at this commit; install_ros.sh also needs curl/gnupg not installed)
+upstream_docker: "Dockerfile broken (deploy/Dockerfile, Ubuntu 18.04 + Melodic: OpenCV 3.2 lacks cv::ORB::ScoreType used by feature_tracking at this commit; install_ros.sh also needs curl/gnupg not installed)"
 replication_files: CLAUDE.md, docker/Dockerfile.demo, docker/Dockerfile.demo.dockerignore, docker/run_demo.sh, docker/eval_ate.py, docker/run_tests.sh, docker/fetch_euroc.sh, docker/remote_zip.py
 base_image: ubuntu:20.04
-gpu_required: no
+gpu_required: "no"
 data: downloaded EuRoC MAV V1_02_medium.bag (1.25 GB, range-extracted from the ETH Research Collection vicon_room1.zip)
 demo: ROVIOLI (ROVIO + maplab map builder) on EuRoC V1_02_medium (cam0+imu0, headless, real-time) -> VI map -> maplab console batch_runner (ms, rtl, optvi, lc, optvi, ms, export, save) -> ATE vs Vicon ground truth
 run_command: docker build --progress=plain -f docker/Dockerfile.demo -t osrr/ethz-asl__maplab:demo . && docker/fetch_euroc.sh /path/data && docker run --rm --name osrr_maplab -e ROS_MASTER_URI=http://localhost:11422 -v /path/data:/data:ro -v /path/out:/out osrr/ethz-asl__maplab:demo
 result: success
-result_detail: EuRoC V1_02: VI map 852 vertices, 31.3k landmarks, 75.8 m; optvi cost 2.04e7 -> 1.69e5; lc localized 55/852 vertices, merged 602 landmark pairs; ATE RMSE 0.134 m (ROVIOLI) -> 0.092 m (optimized); gtests maplab_common/aslam_cv_cameras/vi_map 722 passed, 0 failed
+result_detail: "EuRoC V1_02: VI map 852 vertices, 31.3k landmarks, 75.8 m; optvi cost 2.04e7 -> 1.69e5; lc localized 55/852 vertices, merged 602 landmark pairs; ATE RMSE 0.134 m (ROVIOLI) -> 0.092 m (optimized); gtests maplab_common/aslam_cv_cameras/vi_map 722 passed, 0 failed"
 fixes: submodule SSH URLs -> https insteadOf; upstream 18.04/Melodic image fails (OpenCV 3.2 has no cv::ORB::ScoreType) -> Ubuntu 20.04 + Noetic with the deploy/install_*.sh package set translated (python3, clang-format); curl/gnupg added for the ROS key; catkin build limited to -j8 and rovioli+maplab_console_full; outdated maplab 1.x tutorial flags (--ncamera_calibration) -> --sensor_calibration_file euroc-mono.yaml; EuRoC server gone -> Research Collection range extraction
 image_size: 6.1 GB
 build_minutes: 18 (Noetic image; catkin step 15 min at -j8) + 12 for the failed Melodic attempt
 work_minutes: 85
-date: 2026-12-05
+date: "2026-12-05"
 ---
 
 ## Summary
