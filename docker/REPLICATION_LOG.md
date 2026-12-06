@@ -96,6 +96,7 @@ Summary: 722 tests, 0 errors, 0 failures, 0 skipped
 ## How to reproduce
 
 ```bash
+git clone --recurse-submodules -b osrr-replication https://github.com/OpenSourceRoboticsRepos/ethz-asl__maplab.git
 cd ethz-asl__maplab
 git -c url."https://github.com/".insteadOf="git@github.com:" submodule update --init --recursive
 docker build --progress=plain -f docker/Dockerfile.demo -t osrr/ethz-asl__maplab:demo .   # ~18 min (-j8; ARG JOBS)
