@@ -59,3 +59,10 @@ docker run --rm --name osrr_maplab -e ROS_MASTER_URI=http://localhost:11422 \
   -v /path/data:/data -v /path/out:/out osrr/ethz-asl__maplab:demo
 docker run --rm --name osrr_maplab_tests -e ROS_MASTER_URI=http://localhost:11422 osrr/ethz-asl__maplab:demo /usr/home/run_tests.sh
 ```
+
+<!-- osrr-prebuilt-image -->
+- Prebuilt image (instead of building): the fork's GitHub Actions workflow (`.github/workflows/osrr-docker.yml`)
+  builds this Dockerfile on every push to `osrr-replication` and publishes it as a public package (linux/amd64):
+  `docker pull ghcr.io/opensourceroboticsrepos/ethz-asl__maplab:demo`
+  `docker tag ghcr.io/opensourceroboticsrepos/ethz-asl__maplab:demo osrr/ethz-asl__maplab:demo`
+  then use the same `docker run` command as above. The demo itself still runs locally (data/GPU as noted above).
